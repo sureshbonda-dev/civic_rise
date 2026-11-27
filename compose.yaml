@@ -1,0 +1,161 @@
+name: civicrise
+
+services:
+  mongodb:
+    image: mongo:8.0-noble
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_DEFAULT_USER:?Set RABBITMQ_DEFAULT_USER in .env}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_DEFAULT_PASS:?Set RABBITMQ_DEFAULT_PASS in .env}"
+    ports:
+      - "127.0.0.1:5673:5672"
+      - "127.0.0.1:15673:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}"
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+
+
+  sla-service:
+    build:
+      context: ./backend/sla-service
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: "8083"
+      MONGODB_URI: mongodb://mongodb:27017/civicrise_sla
+      SPRING_MONGODB_URI: mongodb://mongodb:27017/civicrise_sla
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USERNAME: "${RABBITMQ_DEFAULT_USER:?Set RABBITMQ_DEFAULT_USER in .env}"
+      RABBITMQ_PASSWORD: "${RABBITMQ_DEFAULT_PASS:?Set RABBITMQ_DEFAULT_PASS in .env}"
+    ports:
+      - "127.0.0.1:8083:8083"
+
+
+  notification-service:
+    build:
+      context: ./backend/notification-service
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: "8084"
+      MONGODB_URI: mongodb://mongodb:27017/civicrise_notifications
+      SPRING_MONGODB_URI: mongodb://mongodb:27017/civicrise_notifications
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USERNAME: "${RABBITMQ_DEFAULT_USER:?Set RABBITMQ_DEFAULT_USER in .env}"
+      RABBITMQ_PASSWORD: "${RABBITMQ_DEFAULT_PASS:?Set RABBITMQ_DEFAULT_PASS in .env}"
+      CIVICRISE_JWT_SECRET: "${CIVICRISE_JWT_SECRET:?Set CIVICRISE_JWT_SECRET in .env}"
+      CIVICRISE_JWT_ISSUER: civicrise-login-service
+      CORS_ALLOWED_ORIGINS: "http://localhost:5173,http://localhost:3000"
+    ports:
+      - "127.0.0.1:8084:8084"
+
+  login-service:
+    build:
+      context: ./backend/login-service
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: "8081"
+      MONGODB_URI: mongodb://mongodb:27017/civicrise_users
+      SPRING_MONGODB_URI: mongodb://mongodb:27017/civicrise_users
+      CIVICRISE_JWT_SECRET: "${CIVICRISE_JWT_SECRET:?Set CIVICRISE_JWT_SECRET in .env}"
+      ADMIN_NAME: "${ADMIN_NAME:-CivicRise Administrator}"
+      ADMIN_EMAIL: "${ADMIN_EMAIL:-}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
+      CORS_ALLOWED_ORIGINS: "http://localhost:5173,http://localhost:3000"
+    ports:
+      - "127.0.0.1:8081:8081"
+
+  report-service:
+    build:
+      context: ./backend/report-service
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: "8082"
+      MONGODB_URI: mongodb://mongodb:27017/civicrise_reports
+      SPRING_MONGODB_URI: mongodb://mongodb:27017/civicrise_reports
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USERNAME: "${RABBITMQ_DEFAULT_USER:?Set RABBITMQ_DEFAULT_USER in .env}"
+      RABBITMQ_PASSWORD: "${RABBITMQ_DEFAULT_PASS:?Set RABBITMQ_DEFAULT_PASS in .env}"
+      CIVICRISE_JWT_SECRET: "${CIVICRISE_JWT_SECRET:?Set CIVICRISE_JWT_SECRET in .env}"
+      CIVICRISE_JWT_ISSUER: civicrise-login-service
+      CORS_ALLOWED_ORIGINS: "http://localhost:5173,http://localhost:3000"
+    ports:
+      - "127.0.0.1:8085:8082"
+  api-gateway:
+    build:
+      context: ./backend/api-gateway
+    restart: unless-stopped
+    depends_on:
+      report-service:
+        condition: service_started
+      login-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+    environment:
+      SERVER_PORT: "8080"
+      CIVICRISE_LOGIN_URI: http://login-service:8081
+      CIVICRISE_REPORT_URI: http://report-service:8082
+      CIVICRISE_NOTIFICATION_URI: http://notification-service:8084
+    ports:
+      - "127.0.0.1:8080:8080"
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      api-gateway:
+        condition: service_started
+    ports:
+      - "127.0.0.1:5173:80"
+volumes:
+  mongodb_data:
+  rabbitmq_data:
+  redis_data:

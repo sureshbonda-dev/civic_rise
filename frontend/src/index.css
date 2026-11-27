@@ -1,0 +1,17 @@
+:root {
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #1d302d;
+  background: #f7f6f1;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+html, body, #root { min-width: 320px; min-height: 100%; margin: 0; }
+body { min-height: 100vh; }
+button, input, select, textarea { font-family: inherit; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid rgba(214,160,77,.45);
+  outline-offset: 2px;
+}
+::selection { color: white; background: #315b48; }
