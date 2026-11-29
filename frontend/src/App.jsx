@@ -586,7 +586,7 @@ function Portal({ session, reports, notifications, busy, page, setPage, onLogout
   const title = page === "new-report" ? "Submit an issue" : page === "notifications" ? "Your notifications" : page === "all-reports" ? "All reports" : page === "map" ? "Civic issue map" : admin ? "Administration" : "Citizen dashboard";
 
   return (
-    <div className="portal-shell">
+    <div className={`portal-shell ${admin ? "admin-portal" : "citizen-portal"}`}>
       <aside className="sidebar">
         <div className="sidebar-brand"><Brand /></div>
         <div className="portal-label">{admin ? "CITY ADMINISTRATION" : "CITIZEN PORTAL"}</div>

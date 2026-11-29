@@ -481,3 +481,31 @@ button:disabled { opacity: .72; }
   .stat-label { font-size: 8px; }
   .portal-footer { font-size: 8px; }
 }
+
+/* Admin portal: phone-only layout refinements */
+@media (max-width: 760px) {
+  .admin-portal .dashboard-hero { min-height: 190px; padding: 24px 20px; border-radius: 8px; }
+  .admin-portal .dashboard-hero-copy { min-width: 0; max-width: 100%; }
+  .admin-portal .dashboard-hero p { font-size: 12px; }
+  .admin-portal .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .admin-portal .stat-card { min-width: 0; border-radius: 7px; }
+  .admin-portal .section-heading { gap: 10px; }
+  .admin-portal .section-heading > div { min-width: 0; }
+  .admin-portal .section-heading p { line-height: 1.5; }
+  .admin-portal .report-list, .admin-portal .report-card { width: 100%; min-width: 0; }
+}
+
+@media (max-width: 420px) {
+  .admin-portal .dashboard-hero { min-height: 0; padding: 22px 18px; }
+  .admin-portal .dashboard-hero-seal { display: none; }
+  .admin-portal .dashboard-hero h2 { max-width: 100%; font-size: 27px; }
+  .admin-portal .dashboard-hero p { max-width: 100%; font-size: 12px; line-height: 1.6; }
+  .admin-portal .stats-grid { margin: 12px 0 24px; }
+  .admin-portal .stat-card { min-height: 104px; padding: 11px; }
+  .admin-portal .stat-label { gap: 6px; letter-spacing: .08em; line-height: 1.4; }
+  .admin-portal .stat-card small { line-height: 1.45; }
+  .admin-portal .section-tools { width: 100%; gap: 9px; }
+  .admin-portal .section-tools .button { min-height: 42px; }
+  .admin-portal .section-tools .text-button { text-align: right; }
+  .admin-portal .linked-submission-heading { flex-wrap: wrap; row-gap: 6px; }
+}
