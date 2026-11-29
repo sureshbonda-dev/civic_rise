@@ -377,6 +377,33 @@ button:disabled { cursor: not-allowed; opacity: .58; }
   .map-card-large .civicrise-map { min-height: 440px; height: 60vh; }
 }
 
+/* Small-screen report queue polish */
+@media (max-width: 420px) {
+  .portal-main { padding: 20px 14px 24px; }
+  .report-list { gap: 11px; }
+  .report-card { align-items: flex-start; gap: 9px; padding: 13px 12px; border-radius: 7px; }
+  .report-card-icon { width: 32px; height: 32px; font-size: 15px; }
+  .report-main { min-width: 0; }
+  .report-title-line { gap: 7px; }
+  .report-title-line h3 { font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+  .primary-signal { gap: 6px; }
+  .primary-signal small { flex-basis: 100%; }
+  .report-description { margin: 7px 0 9px; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+  .report-meta { row-gap: 5px; font-size: 10px; }
+  .report-meta span:last-child { overflow-wrap: anywhere; }
+  .admin-update { display: grid; grid-template-columns: minmax(0, 1fr) 106px; align-items: stretch; gap: 8px; }
+  .admin-update select { width: 100%; min-width: 0; height: 42px; font-size: 12px; }
+  .admin-update .button { width: 100%; min-height: 42px; padding: 0 7px; font-size: 11px; }
+  .admin-update > small { grid-column: 1 / -1; display: block; margin: 0; padding: 9px 10px; border-radius: 4px; background: #f5f7f2; color: #4f6256; font-size: 11px; line-height: 1.5; }
+  .linked-submissions-highlight { padding: 9px; }
+  .linked-submission { padding: 10px; }
+}
+
+@media (max-width: 360px) {
+  .admin-update { grid-template-columns: minmax(0, 1fr); }
+  .admin-update select, .admin-update .button { min-height: 44px; }
+}
+
 /* Readability pass: stronger text contrast and less tiny UI copy */
 :root {
   --ink: #172b25;
