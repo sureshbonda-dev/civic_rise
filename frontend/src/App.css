@@ -495,6 +495,11 @@ button:disabled { opacity: .72; }
   .admin-portal .report-list, .admin-portal .report-card { width: 100%; min-width: 0; }
   .admin-portal .report-card { align-items: flex-start; gap: 11px; padding: 15px; border-radius: 7px; }
   .admin-portal .report-card-icon { width: 34px; height: 34px; }
+  .admin-portal .report-title-line { align-items: flex-start; gap: 9px; margin-bottom: 8px; }
+  .admin-portal .report-title-line h3 { margin: 1px 0 0; line-height: 1.3; }
+  .admin-portal .status-pill { max-width: 100%; white-space: normal; line-height: 1.35; }
+  .admin-portal .primary-signal { align-items: center; column-gap: 7px; row-gap: 8px; margin: 8px 0 10px; }
+  .admin-portal .primary-signal .primary-tag { line-height: 1.35; }
   .admin-portal .primary-signal small { flex-basis: 100%; }
   .admin-portal .admin-update { display: grid; grid-template-columns: minmax(0, 1fr) 116px; align-items: stretch; gap: 9px; }
   .admin-portal .admin-update select { width: 100%; min-width: 0; min-height: 42px; font-size: 12px; }
