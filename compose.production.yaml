@@ -1,0 +1,155 @@
+name: civicrise-production
+
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_DEFAULT_USER:?Set RABBITMQ_DEFAULT_USER in .env.production}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_DEFAULT_PASS:?Set RABBITMQ_DEFAULT_PASS in .env.production}"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [application]
+
+  redis:
+    image: redis:7-alpine
+    profiles: [cache]
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env.production}"]
+    volumes:
+      - redis_data:/data
+    networks: [application]
+
+  login-service:
+    build:
+      context: ./backend/login-service
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: "8081"
+      MONGODB_URI: "${MONGODB_USERS_URI:?Set MONGODB_USERS_URI in .env.production}"
+      SPRING_MONGODB_URI: "${MONGODB_USERS_URI:?Set MONGODB_USERS_URI in .env.production}"
+      CIVICRISE_JWT_SECRET: "${CIVICRISE_JWT_SECRET:?Set CIVICRISE_JWT_SECRET in .env.production}"
+      ADMIN_NAME: "${ADMIN_NAME:?Set ADMIN_NAME in .env.production}"
+      ADMIN_EMAIL: "${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env.production}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env.production}"
+      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:?Set CORS_ALLOWED_ORIGINS in .env.production}"
+    networks: [application]
+
+  report-service:
+    build:
+      context: ./backend/report-service
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: "8082"
+      MONGODB_URI: "${MONGODB_REPORTS_URI:?Set MONGODB_REPORTS_URI in .env.production}"
+      SPRING_MONGODB_URI: "${MONGODB_REPORTS_URI:?Set MONGODB_REPORTS_URI in .env.production}"
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USERNAME: "${RABBITMQ_DEFAULT_USER:?Set RABBITMQ_DEFAULT_USER in .env.production}"
+      RABBITMQ_PASSWORD: "${RABBITMQ_DEFAULT_PASS:?Set RABBITMQ_DEFAULT_PASS in .env.production}"
+      CIVICRISE_JWT_SECRET: "${CIVICRISE_JWT_SECRET:?Set CIVICRISE_JWT_SECRET in .env.production}"
+      CIVICRISE_JWT_ISSUER: civicrise-login-service
+      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:?Set CORS_ALLOWED_ORIGINS in .env.production}"
+    networks: [application]
+
+  notification-service:
+    build:
+      context: ./backend/notification-service
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: "8084"
+      MONGODB_URI: "${MONGODB_NOTIFICATIONS_URI:?Set MONGODB_NOTIFICATIONS_URI in .env.production}"
+      SPRING_MONGODB_URI: "${MONGODB_NOTIFICATIONS_URI:?Set MONGODB_NOTIFICATIONS_URI in .env.production}"
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USERNAME: "${RABBITMQ_DEFAULT_USER:?Set RABBITMQ_DEFAULT_USER in .env.production}"
+      RABBITMQ_PASSWORD: "${RABBITMQ_DEFAULT_PASS:?Set RABBITMQ_DEFAULT_PASS in .env.production}"
+      CIVICRISE_JWT_SECRET: "${CIVICRISE_JWT_SECRET:?Set CIVICRISE_JWT_SECRET in .env.production}"
+      CIVICRISE_JWT_ISSUER: civicrise-login-service
+      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:?Set CORS_ALLOWED_ORIGINS in .env.production}"
+    networks: [application]
+
+  sla-service:
+    build:
+      context: ./backend/sla-service
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: "8083"
+      MONGODB_URI: "${MONGODB_SLA_URI:?Set MONGODB_SLA_URI in .env.production}"
+      SPRING_MONGODB_URI: "${MONGODB_SLA_URI:?Set MONGODB_SLA_URI in .env.production}"
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USERNAME: "${RABBITMQ_DEFAULT_USER:?Set RABBITMQ_DEFAULT_USER in .env.production}"
+      RABBITMQ_PASSWORD: "${RABBITMQ_DEFAULT_PASS:?Set RABBITMQ_DEFAULT_PASS in .env.production}"
+    networks: [application]
+
+  api-gateway:
+    build:
+      context: ./backend/api-gateway
+    restart: unless-stopped
+    depends_on:
+      login-service:
+        condition: service_started
+      report-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+    environment:
+      SERVER_PORT: "8080"
+      CIVICRISE_LOGIN_URI: http://login-service:8081
+      CIVICRISE_REPORT_URI: http://report-service:8082
+      CIVICRISE_NOTIFICATION_URI: http://notification-service:8084
+    networks: [application]
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      api-gateway:
+        condition: service_started
+    networks: [edge, application]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      frontend:
+        condition: service_started
+    environment:
+      CIVICRISE_DOMAIN: "${CIVICRISE_DOMAIN:?Set CIVICRISE_DOMAIN in .env.production}"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge]
+
+networks:
+  edge:
+    driver: bridge
+  application:
+    driver: bridge
+
+volumes:
+  rabbitmq_data:
+  redis_data:
+  caddy_data:
+  caddy_config:

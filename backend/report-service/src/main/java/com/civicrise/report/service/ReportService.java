@@ -66,10 +66,9 @@ public class ReportService {
                 null, authenticatedReporterId, request.title().trim(), request.category(),
                 request.description().trim(), request.latitude(), request.longitude(),
                 request.photoUrl(), primary.status(), now, now, primary.id(), 1);
-        Report savedRelatedReport = reportRepository.save(relatedReport)
-                .withSupportCount(countDistinctReporters(primary.id()));
+        Report savedRelatedReport = reportRepository.save(relatedReport);
         eventPublisher.publishReportCreated(savedRelatedReport);
-        return savedRelatedReport;
+        return savedRelatedReport.withSupportCount(countDistinctReporters(primary.id()));
     }
 
     public List<Report> findAllForUser(String userId, boolean admin) {

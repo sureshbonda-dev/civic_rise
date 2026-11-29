@@ -38,3 +38,6 @@ Use `docker compose logs -f` to follow service logs and `docker compose down` to
 `.env` is for local secrets and is excluded from Git. Do not commit real credentials or reuse the example values. The checked-in Compose configuration is for local development: it binds ports to localhost and uses local MongoDB. A public deployment needs a cloud-specific configuration with managed credentials, private database and broker access, HTTPS, and the final website domain in the allowed-origin settings.
 
 Notifications are currently in-app; email delivery needs SMTP configuration.
+
+
+For the cloud VM setup, DNS, HTTPS, and database requirements, see [DEPLOYMENT.md](DEPLOYMENT.md).
